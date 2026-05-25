@@ -50,13 +50,16 @@ export default function LifeSG() {
   const navigate = useNavigate();
   const [hoveredCard, setHoveredCard] = useState(null);
   const [showModal, setShowModal] = useState(true);
+  const [showSpeechBubble, setShowSpeechBubble] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [hoveredTag, setHoveredTag] = useState(null);
   const [selectedLifeEvent, setSelectedLifeEvent] = useState(null);
   const familyCardRef = useRef(null);
+  const bubbleTimerRef = useRef(null);
 
   useEffect(() => {
     setShowModal(true);
+    return () => clearTimeout(bubbleTimerRef.current);
   }, []);
 
   const handleSearch = () => {
@@ -77,6 +80,7 @@ export default function LifeSG() {
   };
 
   const handleCardClick = (eventId) => {
+    if (eventId === "having-a-child") setShowSpeechBubble(false);
     setSelectedLifeEvent(eventId);
   };
 
@@ -269,6 +273,68 @@ export default function LifeSG() {
           transform: scale(1.04) translateY(-3px);
           box-shadow: 0 12px 32px rgba(0,0,0,0.12);
           border-color: transparent;
+        }
+        .event-card-highlighted {
+          border-color: #2563EB !important;
+          box-shadow: 0 0 0 3px rgba(37,99,235,0.25), 0 2px 12px rgba(0,0,0,0.06) !important;
+          animation: pulseHighlight 1.8s ease-in-out infinite;
+        }
+        @keyframes pulseHighlight {
+          0%, 100% { box-shadow: 0 0 0 3px rgba(37,99,235,0.25), 0 2px 12px rgba(0,0,0,0.06); }
+          50% { box-shadow: 0 0 0 6px rgba(37,99,235,0.12), 0 2px 12px rgba(0,0,0,0.06); }
+        }
+
+        .card-anchor {
+          position: relative;
+        }
+        .speech-bubble {
+          position: absolute;
+          bottom: calc(100% + 14px);
+          left: 50%;
+          transform: translateX(-50%);
+          background: #1A1A2E;
+          color: white;
+          font-size: 13px;
+          font-weight: 500;
+          line-height: 1.45;
+          padding: 10px 14px 10px 14px;
+          border-radius: 10px;
+          white-space: nowrap;
+          z-index: 50;
+          pointer-events: auto;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          animation: bubblePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .speech-bubble-close {
+          background: none;
+          border: none;
+          color: rgba(255,255,255,0.6);
+          font-size: 16px;
+          line-height: 1;
+          cursor: pointer;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          transition: color 0.15s ease;
+          flex-shrink: 0;
+        }
+        .speech-bubble-close:hover {
+          color: white;
+        }
+        .speech-bubble::after {
+          content: '';
+          position: absolute;
+          top: 100%;
+          left: 50%;
+          transform: translateX(-50%);
+          border: 7px solid transparent;
+          border-top-color: #1A1A2E;
+        }
+        @keyframes bubblePop {
+          from { opacity: 0; transform: translateX(-50%) scale(0.85); }
+          to   { opacity: 1; transform: translateX(-50%) scale(1); }
         }
         .event-card-image {
           width: 100%;
@@ -506,7 +572,10 @@ export default function LifeSG() {
             <p className="modal-text">
               This is a design concept showcasing a reimagined information architecture for LifeSG's official website. Please note that some interactive features are still in development. Explore how we can make government services more accessible and intuitive for Singaporeans across different life stages.
             </p>
-            <button className="modal-close-btn" onClick={() => setShowModal(false)}>
+            <button className="modal-close-btn" onClick={() => {
+                setShowModal(false);
+                bubbleTimerRef.current = setTimeout(() => setShowSpeechBubble(true), 800);
+              }}>
               Got it
             </button>
           </div>
@@ -567,32 +636,56 @@ export default function LifeSG() {
         <div className="events-content">
           <h2 className="section-title">Life events</h2>
           <div className="events-grid">
-            {lifeEvents.map((event) => (
-              <div
-                key={event.id}
-                className="event-card"
-                ref={event.id === "having-a-child" ? familyCardRef : undefined}
-                onMouseEnter={() => setHoveredCard(event.id)}
-                onMouseLeave={() => setHoveredCard(null)}
-                onClick={() => handleCardClick(event.id)}
-                style={{ background: hoveredCard === event.id ? "white" : "white", cursor: "pointer" }}
-              >
+            {lifeEvents.map((event) => {
+              const isFamilyCard = event.id === "having-a-child";
+              const cardEl = (
                 <div
-                  className="event-card-image"
-                  style={{ background: event.bg }}
+                  key={event.id}
+                  className={`event-card${isFamilyCard && showSpeechBubble ? " event-card-highlighted" : ""}`}
+                  ref={isFamilyCard ? familyCardRef : undefined}
+                  onMouseEnter={() => setHoveredCard(event.id)}
+                  onMouseLeave={() => setHoveredCard(null)}
+                  onClick={() => handleCardClick(event.id)}
+                  style={{ cursor: "pointer" }}
                 >
-                  <img 
-                    src={illustrations[event.image]} 
-                    alt={event.title}
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
+                  <div
+                    className="event-card-image"
+                    style={{ background: event.bg }}
+                  >
+                    <img
+                      src={illustrations[event.image]}
+                      alt={event.title}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  </div>
+                  <div className="event-card-body">
+                    <div className="event-card-title">{event.title}</div>
+                    <div className="event-card-desc">{event.description}</div>
+                  </div>
                 </div>
-                <div className="event-card-body">
-                  <div className="event-card-title">{event.title}</div>
-                  <div className="event-card-desc">{event.description}</div>
-                </div>
-              </div>
-            ))}
+              );
+
+              if (isFamilyCard) {
+                return (
+                  <div key={event.id} className="card-anchor">
+                    {showSpeechBubble && (
+                      <div className="speech-bubble">
+                        Check out the reimagined IA by clicking here
+                        <button
+                          className="speech-bubble-close"
+                          onClick={(e) => { e.stopPropagation(); setShowSpeechBubble(false); }}
+                          aria-label="Dismiss"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    )}
+                    {cardEl}
+                  </div>
+                );
+              }
+              return cardEl;
+            })}
           </div>
         </div>
       </section>
